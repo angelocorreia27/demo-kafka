@@ -1,53 +1,27 @@
-import {
-  Controller,
-  Get,
-  Inject,
-  OnModuleDestroy,
-  OnModuleInit,
-} from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import { AppService } from './app.service';
-import { ClientKafka } from '@nestjs/microservices';
 
 @Controller()
-export class AppController implements OnModuleInit, OnModuleDestroy {
-  constructor(
-    private readonly appService: AppService,
-    @Inject('demo') private readonly client: ClientKafka,
-  ) {}
-
-  async onModuleInit() {
-    ['demo.kafka.lrt'].forEach((key) =>
-      this.client.subscribeToResponseOf(`${key}`),
-    );
-    await this.client.connect();
-  }
-
-  async onModuleDestroy() {
-    await this.client.close();
-  }
+export class AppController {
+  constructor(private readonly appService: AppService) {}
 
   @Get()
   getHello(): string {
     return this.appService.getHello();
   }
 
-  @Get('kafka-request')
-  testKafka() {
-    // message emit
-    return this.client.emit('demo.kafka.lrt', {
-      company: 'lrt',
-      team: 'devgo',
-      data: new Date().toString(),
-    });
+  @Post('send-message')
+  async sendMessage(@Body('message') message: string) {
+    await this.appService.sendMessage(message);
+    return { status: 'Message sent to medium.rocks topic' };
   }
 
-  @Get('kafka-response')
-  testKafkaWithResponse() {
-    // message response
-    return this.client.send('demo.kafka.lrt', {
-      company: 'lrt',
-      team: 'devgo',
-      data: new Date().toString(),
-    });
+  @Post('send-in-app-notification')
+  async sendInAppNotification(
+    @Body('userId') userId: string,
+    @Body('message') message: string,
+  ) {
+    await this.appService.sendInAppNotification(userId, message);
+    return { status: 'In-app notification sent' };
   }
 }
